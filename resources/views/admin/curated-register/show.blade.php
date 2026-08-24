@@ -7,7 +7,7 @@
             <div class="row align-items-center py-4">
                 <div class="col-lg-8 col-12">
                     <p class="mb-0">
-                        <a href="{{ route('admin.curated-onboarding')}}" class="text-white">
+                        <a href="{{ route('admin.curated-onboarding', ['filter' => $filter, 'sort' => $sort]) }}" class="text-white">
                             <i class="far fa-chevron-left mr-1"></i> Back to Curated Onboarding
                         </a>
                     </p>
@@ -75,7 +75,9 @@
                     'is_approved' => $record->is_approved,
                     'is_rejected' => $record->is_rejected,
                     'action_taken_at' => $record->action_taken_at,
-                    'email_verified_at' => $record->email_verified_at
+                    'email_verified_at' => $record->email_verified_at,
+                    'filter' => $filter,
+                    'sort' => $sort
                 ])
             </div>
         </div>

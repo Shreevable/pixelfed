@@ -371,18 +371,30 @@
 
             handleRejectAction(action) {
                 axios.post('/i/admin/api/curated-onboarding/show/{{$id}}/reject', {
-                    action: action
+                    action: action,
+                    filter: '{{ $filter }}',
+                    sort: '{{ $sort }}'
                 }).then(res => {
-                    window.location.href = '/i/admin/curated-onboarding/home?a=rj';
-                    console.log(res);
+                    this.redirectAfterHandle(res.data, 'rj');
                 })
             },
 
             handleApproveAction() {
-                axios.post('/i/admin/api/curated-onboarding/show/{{$id}}/approve')
-                .then(res => {
-                    window.location.href = '/i/admin/curated-onboarding/home?a=aj';
+                axios.post('/i/admin/api/curated-onboarding/show/{{$id}}/approve', {
+                    filter: '{{ $filter }}',
+                    sort: '{{ $sort }}'
                 })
+                .then(res => {
+                    this.redirectAfterHandle(res.data, 'aj');
+                })
+            },
+
+            redirectAfterHandle(data, flag) {
+                if (data && data.next_id) {
+                    window.location.href = `/i/admin/curated-onboarding/show/${data.next_id}?filter={{ $filter }}&sort={{ $sort }}`;
+                } else {
+                    window.location.href = `/i/admin/curated-onboarding/home?filter={{ $filter }}&sort={{ $sort }}&a=${flag}`;
+                }
             },
 
             handlePreview() {
