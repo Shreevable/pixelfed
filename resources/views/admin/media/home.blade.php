@@ -50,6 +50,13 @@
 
 <hr>
 
+@if (session('status'))
+<div class="alert alert-success">{{ session('status') }}</div>
+@endif
+@if (session('error'))
+<div class="alert alert-danger">{{ session('error') }}</div>
+@endif
+
 @if(request()->filled('search'))
 <p class="h4 pb-3">Showing results for: <i>{{request()->input('search')}}</i></p>
 @endif
@@ -124,33 +131,41 @@
 
 @else
 
-<ul class="list-group">
-	@foreach($media as $status)
-	<li class="list-group-item">
-		<div class="d-flex justify-content-between align-items-center">
-			<div>
-				<a class="font-weight-lighter small mr-3 text-monospace" href="/i/admin/media/show/{{$status->id}}">{{$status->id}}</a>
-				<a href="{{$status->url()}}">
-					<img class="" src="{{$status->thumb()}}" width="60px" height="60px">
-				</a>
-			</div>
-			<div>
-				<p class="mb-0 small">status id: <a href="/p/{{\App\Services\HashidService::encode($status->status_id)}}" class="font-weight-bold text-monospace">{{$status->status_id}}</a></p>
-				<p class="mb-0 small">profile id: <a href="/i/admin/profiles/edit/{{$status->profile_id}}" class="font-weight-bold text-monospace">{{$status->profile_id}}</a></p>
-			</div>
-			<div>
-				<p class="mb-0 small">size: <span class="filesize font-weight-bold" data-size="{{$status->size}}">0</span></p>
-				<p class="mb-0 small">mime: <span class="font-weight-bold">{{$status->mime}}</span></p>
-			</div>
-			<div>
-				<p class="mb-0 small">content warning:  <i class="fas {{$status->is_nsfw  ? 'fa-check text-danger':'fa-times text-dark'}}"></i></p>
-				<p class="mb-0 small">
-					remote media: <i class="fas {{$status->remote_media ? 'fa-check text-danger':'fa-times text-dark'}}"></i></p>
-			</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;">
+	@foreach($media as $item)
+	@php($reviewStatus = $item->status)
+	<div class="card shadow-none border">
+		<a href="{{$item->url()}}" target="_blank" rel="noreferrer">
+			<img src="{{$item->thumb()}}" class="card-img-top" style="width:100%;height:200px;object-fit:cover;">
+		</a>
+		<div class="card-body p-2">
+			<p class="mb-1 small text-monospace text-muted">
+				<a href="/i/admin/media/show/{{$item->id}}">#{{$item->id}}</a>
+				@if($reviewStatus)
+					&middot; <a href="/p/{{\App\Services\HashidService::encode($reviewStatus->id)}}" target="_blank" rel="noreferrer">post</a>
+					&middot; <a href="/i/admin/profiles/edit/{{$item->profile_id}}">profile {{$item->profile_id}}</a>
+				@endif
+			</p>
+			@if($reviewStatus)
+				<div class="d-flex" style="gap:.25rem;">
+					<form action="/i/admin/media/{{$item->id}}/toggle-cw" method="post" class="flex-fill">
+						@csrf
+						<button type="submit" class="btn btn-sm btn-block {{$reviewStatus->is_nsfw ? 'btn-outline-success' : 'btn-outline-warning'}}">
+							{{$reviewStatus->is_nsfw ? 'Remove CW' : 'Add CW'}}
+						</button>
+					</form>
+					<form action="/i/admin/media/{{$item->id}}/report" method="post" class="flex-fill">
+						@csrf
+						<button type="submit" class="btn btn-sm btn-outline-danger btn-block">Report</button>
+					</form>
+				</div>
+			@else
+				<button type="button" class="btn btn-sm btn-outline-secondary btn-block" disabled>No post attached</button>
+			@endif
 		</div>
-	</li>
+	</div>
 	@endforeach
-</ul>
+</div>
 <hr>
 <div class="d-flex justify-content-center">
 	{{$media->appends(['layout'=>request()->layout])->links()}}
