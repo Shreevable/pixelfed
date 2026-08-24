@@ -170,6 +170,18 @@ class ProfileController extends Controller
         });
     }
 
+    public function taggedRedirect(Request $request, $username, $hashtag)
+    {
+        if (! $request->user()) {
+            return redirect('/discover/tags/'.$hashtag);
+        }
+
+        $pid = AccountService::usernameToId($username);
+        abort_if(! $pid, 404);
+
+        return redirect('/i/web/profile/'.$pid.'/tagged/'.$hashtag);
+    }
+
     public function permalinkRedirect(Request $request, $username)
     {
         if ($request->wantsJson() && (bool) config_cache('federation.activitypub.enabled')) {
