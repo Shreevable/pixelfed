@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\UserOidcMapping;
+use App\Models\UsernameHold;
 use App\Rules\EmailNotBanned;
 use App\Rules\PixelfedUsername;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\EmailService;
 use App\Services\UserOidcService;
 use App\User;
@@ -96,6 +98,7 @@ class RemoteOidcController extends Controller
                 'max:30',
                 'unique:users,username',
                 new PixelfedUsername,
+                new UsernameHoldAvailable,
             ],
             'name' => 'nullable|max:30',
         ]);
@@ -109,6 +112,8 @@ class RemoteOidcController extends Controller
             'app_register_ip' => request()->ip(),
             'register_source' => 'oidc',
         ])));
+
+        UsernameHold::where('username', $data['username'])->delete();
 
         $this->guarder()->login($user);
 

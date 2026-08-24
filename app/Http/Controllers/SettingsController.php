@@ -10,6 +10,8 @@ use App\Http\Controllers\Settings\RelationshipSettings;
 use App\Http\Controllers\Settings\SecuritySettings;
 use App\Jobs\DeletePipeline\DeleteAccountPipeline;
 use App\Jobs\MediaPipeline\MediaSyncLicensePipeline;
+use App\Models\UsernameHold;
+use App\OauthClient;
 use App\ProfileSponsor;
 use App\Services\AccountService;
 use App\UserSetting;
@@ -18,6 +20,7 @@ use Cache;
 use Carbon\Carbon;
 use Cookie;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 
@@ -140,6 +143,17 @@ class SettingsController extends Controller
     
         $profile = $user->profile;
         $ts = Carbon::now()->addMonth();
+
+        if ($user->username) {
+            UsernameHold::create([
+                'username' => $user->username,
+                'email_hash' => UsernameHold::hashEmail($user->email),
+                'held_at' => now(),
+            ]);
+        }
+        $user->username = null;
+        $profile->username = null;
+
         $user->email = $user->id;
         $user->password = '';
         $user->status = 'delete';
@@ -150,8 +164,9 @@ class SettingsController extends Controller
         $profile->save();
         Cache::forget('profiles:private');
         AccountService::del($profile->id);
+        $accessTokenIds = DB::table('oauth_access_tokens')->where('user_id', $user->id)->pluck('id');
+        DB::table('oauth_refresh_tokens')->whereIn('access_token_id', $accessTokenIds)->delete();
         DB::table('oauth_access_tokens')->where('user_id', $user->id)->delete();
-        DB::table('oauth_refresh_tokens')->where('user_id', $user->id)->delete();
         OauthClient::where('user_id', $user->id)->delete();
         Auth::logout();
         DeleteAccountPipeline::dispatch($user)->onQueue('low');
