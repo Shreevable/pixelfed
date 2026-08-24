@@ -6,6 +6,7 @@ use App\Jobs\CuratedOnboarding\CuratedOnboardingNotifyAdminNewApplicationPipelin
 use App\Mail\CuratedRegisterConfirmEmail;
 use App\Models\CuratedRegister;
 use App\Models\CuratedRegisterActivity;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\EmailService;
 use App\Util\Lexer\RestrictedNames;
 use Illuminate\Http\Request;
@@ -383,6 +384,7 @@ class CuratedRegisterController extends Controller
                         return $fail('Username cannot be used.');
                     }
                 },
+                new UsernameHoldAvailable,
             ],
             'email' => [
                 'required',

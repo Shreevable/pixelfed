@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminInvite;
+use App\Models\UsernameHold;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\EmailService;
 use App\User;
 use App\Util\Lexer\RestrictedNames;
@@ -184,6 +186,7 @@ class AdminInviteController extends Controller
                         return $fail('Username cannot be used.');
                     }
                 },
+                new UsernameHoldAvailable,
             ],
             'name' => 'nullable|string|max:'.config('pixelfed.max_name_length'),
             'email' => [
@@ -215,6 +218,8 @@ class AdminInviteController extends Controller
             'email' => $request->input('email'),
             'password' => Hash::make($request->input('password')),
         ])));
+
+        UsernameHold::where('username', $request->input('username'))->delete();
 
         sleep(5);
 

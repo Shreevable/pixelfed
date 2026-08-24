@@ -8,6 +8,7 @@ use App\Mail\CuratedRegisterRequestDetailsFromUser;
 use App\Models\CuratedRegister;
 use App\Models\CuratedRegisterActivity;
 use App\Models\CuratedRegisterTemplate;
+use App\Models\UsernameHold;
 use App\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -245,6 +246,8 @@ class AdminCuratedRegisterController extends Controller
             return [200];
         }
 
+        abort_if(UsernameHold::isHeldForOtherEmail($record->username, $record->email), 400, 'Username is unavailable.');
+
         $user = User::create([
             'name' => $record->username,
             'username' => $record->username,
@@ -254,6 +257,8 @@ class AdminCuratedRegisterController extends Controller
             'email_verified_at' => now(),
             'register_source' => 'cur_onboarding',
         ]);
+
+        UsernameHold::where('username', $record->username)->delete();
 
         Mail::to($record->email)->send(new CuratedRegisterAcceptUser($record));
 

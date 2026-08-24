@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\RemoteAuth;
+use App\Models\UsernameHold;
 use App\Rules\PixelfedUsername;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\Account\RemoteAuthService;
 use App\Services\EmailService;
 use App\Services\MediaStorageService;
@@ -494,6 +496,7 @@ class RemoteAuthController extends Controller
                         return $fail('Username cannot be used.');
                     }
                 },
+                new UsernameHoldAvailable,
             ],
             'password' => 'required|string|min:8|confirmed',
             'name' => 'nullable|max:30',
@@ -687,6 +690,8 @@ class RemoteAuthController extends Controller
             'app_register_ip' => request()->ip(),
             'register_source' => 'mastodon',
         ])));
+
+        UsernameHold::where('username', $data['username'])->delete();
 
         $this->guarder()->login($user);
 

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Mail\InAppRegisterEmailVerify;
 use App\Models\AppRegister;
+use App\Models\UsernameHold;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\AccountService;
 use App\User;
 use App\Util\Lexer\RestrictedNames;
@@ -239,6 +241,8 @@ class AppRegisterController extends Controller
             'email_verified_at' => now(),
         ]);
 
+        UsernameHold::where('username', $username)->delete();
+
         $user->refresh();
         $token = $user->createToken('Pixelfed App', ['read', 'write', 'follow', 'push']);
         $tokenModel = $token->token;
@@ -315,6 +319,7 @@ class AppRegisterController extends Controller
                     return $fail('Username cannot be used.');
                 }
             },
+            new UsernameHoldAvailable,
         ];
     }
 }

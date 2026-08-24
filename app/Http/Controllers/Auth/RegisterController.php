@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\UsernameHold;
+use App\Rules\UsernameHoldAvailable;
 use App\Services\BouncerService;
 use App\Services\EmailService;
 use App\User;
@@ -106,6 +108,7 @@ class RegisterController extends Controller
                     return $fail('Username cannot be used.');
                 }
             },
+            new UsernameHoldAvailable,
         ];
 
         $emailRules = [
@@ -160,13 +163,17 @@ class RegisterController extends Controller
             $data['email'] = strtolower($data['email']);
         }
 
-        return User::create([
+        $user = User::create([
             'name' => Purify::clean($data['name']),
             'username' => $data['username'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
             'app_register_ip' => request()->ip(),
         ]);
+
+        UsernameHold::where('username', $data['username'])->delete();
+
+        return $user;
     }
 
     /**
