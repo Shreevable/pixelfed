@@ -115,6 +115,7 @@ const DirectMessageComponent = () => import(/* webpackChunkName: "dms~message.ch
 const ProfileFollowersComponent = () => import(/* webpackChunkName: "profile~followers.bundle" */ "./../components/ProfileFollowers.vue");
 const ProfileFollowingComponent = () => import(/* webpackChunkName: "profile~following.bundle" */ "./../components/ProfileFollowing.vue");
 const HashtagComponent = () => import(/* webpackChunkName: "discover~hashtag.bundle" */ "./../components/Hashtag.vue");
+const ProfileTaggedComponent = () => import(/* webpackChunkName: "profile~tagged.bundle" */ "./../components/ProfileTagged.vue");
 const NotFoundComponent = () => import(/* webpackChunkName: "error404.bundle" */ "./../components/NotFound.vue");
 // const HelpComponent = () => import(/* webpackChunkName: "help.bundle" */ "./../components/HelpComponent.vue");
 // const KnowledgebaseComponent = () => import(/* webpackChunkName: "kb.bundle" */ "./../components/Knowledgebase.vue");
@@ -260,6 +261,12 @@ const router = new VueRouter({
       path: "/i/web/profile/:id/following",
       name: 'profile-following',
       component: ProfileFollowingComponent,
+      props: true
+    },
+    {
+      path: "/i/web/profile/:id/tagged/:hashtag",
+      name: 'profile-tagged',
+      component: ProfileTaggedComponent,
       props: true
     },
     {

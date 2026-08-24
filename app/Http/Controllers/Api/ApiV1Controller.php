@@ -4091,6 +4091,7 @@ class ApiV1Controller extends Controller
             'max_id' => 'nullable|integer|min:0|max:'.PHP_INT_MAX,
             'limit' => 'sometimes|integer|min:1',
             'only_media' => 'sometimes',
+            'account_id' => 'nullable|integer|min:1',
             '_pe' => 'sometimes',
         ]);
 
@@ -4126,6 +4127,7 @@ class ApiV1Controller extends Controller
             $limit = 40;
         }
         $onlyMedia = $request->boolean('only_media', true);
+        $accountId = $request->input('account_id');
         $pe = $request->has(self::PF_API_ENTITY_KEY);
         $pid = $request->user()->profile_id;
 
@@ -4159,6 +4161,9 @@ class ApiV1Controller extends Controller
         }
 
         $res = StatusHashtag::whereHashtagId($tag->id)
+            ->when($accountId, function ($query) use ($accountId) {
+                return $query->where('profile_id', $accountId);
+            })
             ->where('status_id', $dir, $id)
             ->orderBy('status_id', 'desc')
             ->limit(100)
