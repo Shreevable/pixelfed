@@ -52,6 +52,8 @@ Route::domain(config('pixelfed.domain.admin'))->prefix('i/admin')->group(functio
     Route::get('media', 'AdminController@media')->name('admin.media');
     Route::redirect('media/list', '/i/admin/media');
     Route::get('media/show/{id}', 'AdminController@mediaShow');
+    Route::post('media/{id}/toggle-cw', 'AdminController@mediaToggleCw');
+    Route::post('media/{id}/report', 'AdminController@mediaReport');
     Route::get('settings', 'AdminController@settings')->name('admin.settings');
     Route::post('settings', 'AdminController@settingsHomeStore');
     Route::get('settings/features', 'AdminController@settingsFeatures')->name('admin.settings.features');
