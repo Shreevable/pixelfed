@@ -20,15 +20,9 @@ class AdminCuratedRegisterController extends Controller
         $this->middleware(['auth', 'admin']);
     }
 
-    public function index(Request $request)
+    private function filteredQuery(string $filter)
     {
-        $this->validate($request, [
-            'filter' => 'sometimes|in:open,all,awaiting,approved,rejected,responses',
-            'sort' => 'sometimes|in:asc,desc',
-        ]);
-        $filter = $request->input('filter', 'open');
-        $sort = $request->input('sort', 'asc');
-        $records = CuratedRegister::when($filter, function ($q, $filter) {
+        return CuratedRegister::when($filter, function ($q, $filter) {
             if ($filter === 'open') {
                 return $q->where('is_rejected', false)
                     ->where(function ($query) {
@@ -54,21 +48,46 @@ class AdminCuratedRegisterController extends Controller
             } elseif ($filter === 'rejected') {
                 return $q->whereIsClosed(true)->whereIsRejected(true);
             }
-        })
+        });
+    }
+
+    public function index(Request $request)
+    {
+        $this->validate($request, [
+            'filter' => 'sometimes|in:open,all,awaiting,approved,rejected,responses',
+            'sort' => 'sometimes|in:asc,desc',
+        ]);
+        $filter = $request->input('filter', 'open');
+        $sort = $request->input('sort', 'asc');
+        $records = $this->filteredQuery($filter)
             ->when($sort, function ($query, $sort) {
                 return $query->orderBy('id', $sort);
             })
-            ->paginate(10)
+            ->paginate(50)
             ->withQueryString();
 
-        return view('admin.curated-register.index', compact('records', 'filter'));
+        return view('admin.curated-register.index', compact('records', 'filter', 'sort'));
     }
 
     public function show(Request $request, $id)
     {
+        $this->validate($request, [
+            'filter' => 'sometimes|in:open,all,awaiting,approved,rejected,responses',
+            'sort' => 'sometimes|in:asc,desc',
+        ]);
         $record = CuratedRegister::findOrFail($id);
+        $filter = $request->input('filter', 'open');
+        $sort = $request->input('sort', 'asc');
 
-        return view('admin.curated-register.show', compact('record'));
+        return view('admin.curated-register.show', compact('record', 'filter', 'sort'));
+    }
+
+    private function nextPendingId(string $filter, string $sort, int $currentId): ?int
+    {
+        return $this->filteredQuery($filter)
+            ->where('id', $sort === 'desc' ? '<' : '>', $currentId)
+            ->orderBy('id', $sort)
+            ->value('id');
     }
 
     public function apiActivityLog(Request $request, $id)
@@ -217,6 +236,8 @@ class AdminCuratedRegisterController extends Controller
     {
         $this->validate($request, [
             'action' => 'required|in:reject-email,reject-silent',
+            'filter' => 'sometimes|in:open,all,awaiting,approved,rejected,responses',
+            'sort' => 'sometimes|in:asc,desc',
         ]);
         $action = $request->input('action');
         $record = CuratedRegister::findOrFail($id);
@@ -229,11 +250,17 @@ class AdminCuratedRegisterController extends Controller
             Mail::to($record->email)->send(new CuratedRegisterRejectUser($record));
         }
 
-        return [200];
+        $nextId = $this->nextPendingId($request->input('filter', 'open'), $request->input('sort', 'asc'), $record->id);
+
+        return ['next_id' => $nextId];
     }
 
     public function apiHandleApprove(Request $request, $id)
     {
+        $this->validate($request, [
+            'filter' => 'sometimes|in:open,all,awaiting,approved,rejected,responses',
+            'sort' => 'sometimes|in:asc,desc',
+        ]);
         $record = CuratedRegister::findOrFail($id);
         abort_if($record->email_verified_at === null, 400, 'Cannot reject an unverified email');
         $record->is_approved = true;
@@ -241,8 +268,10 @@ class AdminCuratedRegisterController extends Controller
         $record->action_taken_at = now();
         $record->save();
 
+        $nextId = $this->nextPendingId($request->input('filter', 'open'), $request->input('sort', 'asc'), $record->id);
+
         if (User::withTrashed()->whereEmail($record->email)->exists()) {
-            return [200];
+            return ['next_id' => $nextId];
         }
 
         $user = User::create([
@@ -257,7 +286,7 @@ class AdminCuratedRegisterController extends Controller
 
         Mail::to($record->email)->send(new CuratedRegisterAcceptUser($record));
 
-        return [200];
+        return ['next_id' => $nextId];
     }
 
     public function templates(Request $request)

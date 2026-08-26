@@ -11,11 +11,11 @@
 @endif
 @endif
 
-<div class="row mb-3 justify-content-between">
-    <div class="col-12">
+<div class="row mb-3 justify-content-between align-items-center">
+    <div class="col-12 col-md-9">
         <ul class="nav nav-pills">
             <li class="nav-item">
-                <a class="nav-link {{!request()->is('*home') || request()->has('filter') ? '':'active'}}" href="/i/admin/curated-onboarding/home">Open Applications</a>
+                <a class="nav-link {{ request()->is('*home') && (!request()->has('filter') || request()->filter == 'open') ? 'active' : '' }}" href="/i/admin/curated-onboarding/home">Open Applications</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link {{request()->has('filter') && request()->filter == 'responses' ? 'active':''}}" href="/i/admin/curated-onboarding/home?filter=responses">User Response Replies</a>
@@ -37,6 +37,17 @@
             </li>
         </ul>
     </div>
+    @unless(request()->is('*templates*'))
+    @php
+        $currentSort = request()->input('sort', 'asc');
+        $nextSort = $currentSort === 'asc' ? 'desc' : 'asc';
+    @endphp
+    <div class="col-12 col-md-3 d-flex justify-content-md-end mt-2 mt-md-0">
+        <a href="{{ request()->fullUrlWithQuery(['sort' => $nextSort]) }}" class="btn btn-sm btn-outline-secondary">
+            <i class="far fa-sort mr-1"></i> {{ $currentSort === 'asc' ? 'Oldest first' : 'Newest first' }}
+        </a>
+    </div>
+    @endunless
 </div>
 
 
