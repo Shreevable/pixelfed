@@ -61,7 +61,9 @@ trait AdminUserController
             ->when($trashed, function ($q) {
                 return $q->where('status', 'deleted')->orWhereNotNull('delete_after');
             }, function ($q) {
-                return $q->whereNull('status')->whereNull('delete_after');
+                return $q->where(function ($q2) {
+                    $q2->whereNull('status')->orWhere('status', 'suspended');
+                })->whereNull('delete_after');
             })
             ->limit($limit)
             ->get()
@@ -272,6 +274,65 @@ trait AdminUserController
         DeleteAccountPipeline::dispatch($user);
 
         $msg = "Successfully deleted {$user->username}!";
+        $request->session()->flash('status', $msg);
+
+        return redirect('/i/admin/users/list');
+    }
+
+    public function userSuspend(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        $profile = $user->profile;
+
+        if ($user->is_admin == true) {
+            $mid = $request->user()->id;
+            abort_if($user->id < $mid, 403);
+        }
+
+        $user->status = 'suspended';
+        $profile->status = 'suspended';
+        $user->save();
+        $profile->save();
+
+        ModLogService::boot()
+            ->objectUid($user->id)
+            ->objectId($user->id)
+            ->objectType('App\User::class')
+            ->user($request->user())
+            ->action('admin.user.suspend')
+            ->accessLevel('admin')
+            ->save();
+
+        Cache::forget('profiles:private');
+
+        $msg = "Successfully suspended {$user->username}!";
+        $request->session()->flash('status', $msg);
+
+        return redirect('/i/admin/users/list');
+    }
+
+    public function userUnsuspend(Request $request, $id)
+    {
+        $user = User::findOrFail($id);
+        $profile = $user->profile;
+
+        $user->status = null;
+        $profile->status = null;
+        $user->save();
+        $profile->save();
+
+        ModLogService::boot()
+            ->objectUid($user->id)
+            ->objectId($user->id)
+            ->objectType('App\User::class')
+            ->user($request->user())
+            ->action('admin.user.unsuspend')
+            ->accessLevel('admin')
+            ->save();
+
+        Cache::forget('profiles:private');
+
+        $msg = "Successfully unsuspended {$user->username}!";
         $request->session()->flash('status', $msg);
 
         return redirect('/i/admin/users/list');
