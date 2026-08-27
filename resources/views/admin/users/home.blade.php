@@ -206,6 +206,11 @@
                                                         <i class="fas fa-crown mr-1"></i>Admin
                                                     </span>
                                                     @endif
+                                                    @if($user->status === 'suspended')
+                                                    <span class="badge badge-warning badge-xs ml-1">
+                                                        <i class="fas fa-ban mr-1"></i>Suspended
+                                                    </span>
+                                                    @endif
                                                 </div>
                                             </div>
 
@@ -257,6 +262,17 @@
                                         <span class="font-weight-bold">Moderate</span>
                                     </a>
                                     @if($user->status !== 'deleted' && !$user->is_admin)
+                                    @if($user->status === 'suspended')
+                                    <button class="btn btn-outline-success btn-sm"
+                                        title="Unsuspend Account" data-toggle="tooltip" onclick="unsuspendAccount({{$user->id}})">
+                                        <i class="fas fa-check-circle"></i>
+                                    </button>
+                                    @else
+                                    <button class="btn btn-outline-warning btn-sm"
+                                        title="Suspend Account" data-toggle="tooltip" onclick="suspendAccount({{$user->id}})">
+                                        <i class="fas fa-ban"></i>
+                                    </button>
+                                    @endif
                                     <button class="btn btn-outline-danger btn-sm"
                                         title="Delete Account" data-toggle="tooltip" onclick="deleteAccount({{$user->id}})">
                                         <i class="fas fa-trash"></i>
@@ -588,6 +604,79 @@
                 })
                 .catch(err => {
                     swal('Error!', 'Failed to delete account. Please try again.', 'error');
+                });
+            }
+        });
+    }
+
+    function suspendAccount(id) {
+        event.preventDefault();
+
+        swal({
+            title: 'Suspend Account',
+            text: "This hides the account's content until you unsuspend it. No data is deleted.",
+            icon: 'warning',
+            dangerMode: true,
+            buttons: {
+                cancel: {
+                    text: "Cancel",
+                    value: false,
+                    visible: true,
+                },
+                suspend: {
+                    text: "Suspend",
+                    value: "suspend",
+                    className: "btn-warning"
+                }
+            }
+        })
+        .then((willSuspend) => {
+            if (willSuspend === 'suspend') {
+                axios.post('/i/admin/users/suspend/' + id)
+                .then(res => {
+                    swal('Success!', 'Account has been suspended.', 'success')
+                    .then(() => {
+                        window.location.reload();
+                    });
+                })
+                .catch(err => {
+                    swal('Error!', 'Failed to suspend account. Please try again.', 'error');
+                });
+            }
+        });
+    }
+
+    function unsuspendAccount(id) {
+        event.preventDefault();
+
+        swal({
+            title: 'Unsuspend Account',
+            text: "This restores the account's visibility.",
+            icon: 'warning',
+            buttons: {
+                cancel: {
+                    text: "Cancel",
+                    value: false,
+                    visible: true,
+                },
+                unsuspend: {
+                    text: "Unsuspend",
+                    value: "unsuspend",
+                    className: "btn-success"
+                }
+            }
+        })
+        .then((willUnsuspend) => {
+            if (willUnsuspend === 'unsuspend') {
+                axios.post('/i/admin/users/unsuspend/' + id)
+                .then(res => {
+                    swal('Success!', 'Account has been unsuspended.', 'success')
+                    .then(() => {
+                        window.location.reload();
+                    });
+                })
+                .catch(err => {
+                    swal('Error!', 'Failed to unsuspend account. Please try again.', 'error');
                 });
             }
         });

@@ -44,6 +44,8 @@ Route::domain(config('pixelfed.domain.admin'))->prefix('i/admin')->group(functio
     Route::post('users/modlogs/{id}/delete', 'AdminController@userModLogDelete');
     Route::get('users/delete/{id}', 'AdminController@userDelete');
     Route::post('users/delete/{id}', 'AdminController@userDeleteProcess');
+    Route::post('users/suspend/{id}', 'AdminController@userSuspend');
+    Route::post('users/unsuspend/{id}', 'AdminController@userUnsuspend');
     Route::post('users/moderation/update', 'AdminController@userModerate');
     Route::get('users/invites', 'Admin\AdminUserInviteController@index')->name('admin.users.invites.index');
     Route::get('users/invites/create', 'Admin\AdminUserInviteController@create')->name('admin.users.invites.create');
